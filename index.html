@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-32.png">
+<title>Postřehová slabiky</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #fff;
+    color: #111;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  #app {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .screen {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .screen.active { display: flex; }
+  h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 0;
+    padding: 16px 16px 8px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    padding: 12px 16px 24px;
+    align-content: start;
+    flex: 1;
+  }
+  .grid button {
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 600;
+    min-height: 64px;
+    padding: 8px;
+    border: 2px solid #111;
+    border-radius: 14px;
+    background: #fff;
+    color: #111;
+  }
+  .grid button:active { background: #eee; }
+  #screen-practice { cursor: pointer; }
+  #chapter-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #555;
+    text-align: center;
+    padding: 14px 16px 0;
+  }
+  #word-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #word {
+    font-size: min(15vw, 7.5rem);
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  #screen-done .time {
+    text-align: center;
+    font-size: 2.2rem;
+    font-weight: 700;
+    padding: 24px 16px 8px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen-chapters" class="screen active">
+    <h1>Postřehová slabiky</h1>
+    <div class="grid" id="grid-chapters"></div>
+  </div>
+  <div id="screen-practice" class="screen">
+    <div id="chapter-title"></div>
+    <div id="word-wrap"><div id="word"></div></div>
+  </div>
+  <div id="screen-done" class="screen">
+    <div class="time" id="time"></div>
+    <div class="grid" id="grid-done"></div>
+  </div>
+</div>
+<script>
+"use strict";
+
+const CHAPTERS = {
+  "1a": { label: "1a slabiky", words: [
+    "ma","me","sa","sá","mi","my","so","se","mů","má","si","sí","mé","mu","sy","su",
+    "pa","pá","ja","já","po","pí","jí","ji","pi","pý","jo","jé","pu","pů","ju","je",
+    "ta","to","le","lé","té","ty","lu","lí","tu","te","ly","lo","tá","tů","la","lá"
+  ]},
+  "1b": { label: "1b slabiky", words: [
+    "da","dy","hy","he","de","fa","cha","chy","fe","ga","ká","ky","gy","ha","ke","ko",
+    "vá","ve","ba","be","vu","za","by","bu","zi","ze","ca","ci","že","ži","če","čá",
+    "au","eu","rá","ry","ou","na","re","řa","ne","no","ři","ře","nu","ná","ši","še"
+  ]},
+  "2a": { label: "2a slova", words: [
+    "let","dům","lov","ráj","kov","sál","med","býk","zub","důl","myš","sůl","pes","jel","mák","lev",
+    "cíl","dal","kos","pod","ten","rok","ves","pár","tak","jim","tam","keř","tok","jed","kaz","hej"
+  ]},
+  "2b": { label: "2b slova", words: [
+    "div","kon","zou","čer","běd","pil","teč","ber","lák","pír","bor","voj","lík","jek","pam","buch",
+    "poš","čil","tel","min","šal","seč","roz","ješ","ník","ruš","těl","per","der","čit","pis","kup"
+  ]},
+  "3": { label: "3 skupiny", words: [
+    "vr","ur","vl","br","bl","zr","mr","pr","tr","kr","dl","dr","ul","zl","cr","hl"
+  ]},
+  "4a": { label: "4a slova+skupiny", words: [
+    "kro","prů","prý","tru","šla","fro","slo","plá","bro","gla","ple","kra","blo","zle","dra","hra",
+    "trn","brk","vle","vrý","vlk","krk","sla","pra","mlč","vrch","hlo","hlu","zlo","bra","hle","kle"
+  ]},
+  "4b": { label: "4b slova+skupiny", words: [
+    "sní","hne","stu","smí","pří","tva","kni","vše","vho","tma","sní","kři","spa","kde","svě","kte",
+    "sví","sku","ptá","pří","kmo","hvě","kno","brou","tvo","ska","ční","lne","kvě","hně","sta","spí"
+  ]},
+  "5": { label: "5 dlouhá slova", words: [
+    "slyš","šest","zdroj","včas","strach","sběr","sklad","vždy","dráp","vzdal","sklo","směl","dnes","svou","stan","křik",
+    "znak","sníh","hrad","kraj","tvar","klíč","park","slet","schod","hned","strom","hluk","jsem","před","střed","krás",
+    "vlak","kruh","mráz","mlok","drak","srst","dbá","druh","hrst","gram","host","smrk","prst","pták","když","hřib",
+    "vztek","skok","mlýn","šperk","plot","krev","hrom","krém","květ","pěst","zlom","prak","hřích","vosk","vtip","splav"
+  ]}
+};
+
+const ORDER = ["1a", "1b", "2a", "2b", "3", "4a", "4b", "5"];
+
+const $ = (id) => document.getElementById(id);
+const screenChapters = $("screen-chapters");
+const screenPractice = $("screen-practice");
+const screenDone = $("screen-done");
+const wordEl = $("word");
+const chapterTitleEl = $("chapter-title");
+const timeEl = $("time");
+
+let round = null;   // { words, i, t0 }
+let advanceListener = null;
+let lastTap = 0;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function showScreen(el) {
+  screenChapters.classList.toggle("active", el === screenChapters);
+  screenPractice.classList.toggle("active", el === screenPractice);
+  screenDone.classList.toggle("active", el === screenDone);
+}
+
+function renderWord() {
+  wordEl.textContent = round.words[round.i];
+}
+
+function buildGrid(container) {
+  for (const key of ORDER) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = CHAPTERS[key].label;
+    b.addEventListener("click", () => startRound(key));
+    container.appendChild(b);
+  }
+}
+
+function startRound(key) {
+  round = { words: shuffle(CHAPTERS[key].words), i: 0, t0: performance.now() };
+  chapterTitleEl.textContent = CHAPTERS[key].label;
+  renderWord();
+  showScreen(screenPractice);
+  // Guard: the tap that opened this round must not count as an advance.
+  // The listener is registered only after the originating click finished dispatch.
+  if (!advanceListener) {
+    advanceListener = onTap;
+    setTimeout(() => screenPractice.addEventListener("click", onTap), 0);
+  }
+}
+
+function onTap() {
+  const now = performance.now();
+  if (now - lastTap < 250) return; // rapid double-tap: one physical tap = one advance
+  lastTap = now;
+  round.i += 1;
+  if (round.i >= round.words.length) {
+    const elapsed = (performance.now() - round.t0) / 1000;
+    timeEl.textContent = formatTime(elapsed);
+    round = null;
+    showScreen(screenDone);
+  } else {
+    renderWord();
+  }
+}
+</script>
+<script>
+function formatTime(t) {
+  const tenths = Math.round(t * 10);
+  const m = Math.floor(tenths / 600);
+  const s10 = tenths % 600;
+  return m + ":" + String(Math.floor(s10 / 10)).padStart(2, "0") + "." + (s10 % 10);
+}
+
+buildGrid($("grid-chapters"));
+buildGrid($("grid-done"));
+
+// Offline shell cache (only where a service worker can run).
+if ("serviceWorker" in navigator &&
+    (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
