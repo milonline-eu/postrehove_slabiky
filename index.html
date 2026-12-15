@@ -72,7 +72,9 @@
     color: #555;
     text-align: center;
     padding: 14px 16px 0;
+    cursor: pointer;
   }
+  #chapter-title:active { color: #111; }
   #word-wrap {
     flex: 1;
     display: flex;
@@ -207,7 +209,14 @@ function startRound(key) {
   }
 }
 
-function onTap() {
+function onTap(e) {
+  // Tapping the chapter title (top of the practice screen) abandons the
+  // round and returns to the chapter front page.
+  if (e && e.target.closest("#chapter-title")) {
+    round = null;
+    showScreen(screenChapters);
+    return;
+  }
   const now = performance.now();
   if (now - lastTap < 250) return; // rapid double-tap: one physical tap = one advance
   lastTap = now;
