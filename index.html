@@ -52,6 +52,7 @@
     padding: 12px 16px 24px;
     align-content: start;
     flex: 1;
+    overflow-y: auto;
   }
   .grid button {
     font: inherit;
@@ -116,44 +117,66 @@
 "use strict";
 
 const CHAPTERS = {
-  "1a": { label: "1a slabiky", words: [
-    "ma","me","sa","sá","mi","my","so","se","mů","má","si","sí","mé","mu","sy","su",
-    "pa","pá","ja","já","po","pí","jí","ji","pi","pý","jo","jé","pu","pů","ju","je",
+  "1a1": { label: "1a1 slabiky", words: [
+    "ma","me","sa","sá","mi","my","so","se","mů","má","si","sí","mé","mu","sy","su"
+  ]},
+  "1a2": { label: "1a2 slabiky", words: [
+    "pa","pá","ja","já","po","pí","jí","ji","pi","pý","jo","jé","pu","pů","ju","je"
+  ]},
+  "1a3": { label: "1a3 slabiky", words: [
     "ta","to","le","lé","té","ty","lu","lí","tu","te","ly","lo","tá","tů","la","lá"
   ]},
-  "1b": { label: "1b slabiky", words: [
-    "da","dy","hy","he","de","fa","cha","chy","fe","ga","ká","ky","gy","ha","ke","ko",
-    "vá","ve","ba","be","vu","za","by","bu","zi","ze","ca","ci","že","ži","če","čá",
+  "1b1": { label: "1b1 slabiky", words: [
+    "da","dy","hy","he","de","fa","cha","chy","fe","ga","ká","ky","gy","ha","ke","ko"
+  ]},
+  "1b2": { label: "1b2 slabiky", words: [
+    "vá","ve","ba","be","vu","za","by","bu","zi","ze","ca","ci","že","ži","če","čá"
+  ]},
+  "1b3": { label: "1b3 slabiky", words: [
     "au","eu","rá","ry","ou","na","re","řa","ne","no","ři","ře","nu","ná","ši","še"
   ]},
-  "2a": { label: "2a slova", words: [
-    "let","dům","lov","ráj","kov","sál","med","býk","zub","důl","myš","sůl","pes","jel","mák","lev",
+  "2a1": { label: "2a1 slova", words: [
+    "let","dům","lov","ráj","kov","sál","med","býk","zub","důl","myš","sůl","pes","jel","mák","lev"
+  ]},
+  "2a2": { label: "2a2 slova", words: [
     "cíl","dal","kos","pod","ten","rok","ves","pár","tak","jim","tam","keř","tok","jed","kaz","hej"
   ]},
-  "2b": { label: "2b slova", words: [
-    "div","kon","zou","čer","běd","pil","teč","ber","lák","pír","bor","voj","lík","jek","pam","buch",
+  "2b1": { label: "2b1 slova", words: [
+    "div","kon","zou","čer","běd","pil","teč","ber","lák","pír","bor","voj","lík","jek","pam","buch"
+  ]},
+  "2b2": { label: "2b2 slova", words: [
     "poš","čil","tel","min","šal","seč","roz","ješ","ník","ruš","těl","per","der","čit","pis","kup"
   ]},
   "3": { label: "3 skupiny", words: [
     "vr","ur","vl","br","bl","zr","mr","pr","tr","kr","dl","dr","ul","zl","cr","hl"
   ]},
-  "4a": { label: "4a slova+skupiny", words: [
-    "kro","prů","prý","tru","šla","fro","slo","plá","bro","gla","ple","kra","blo","zle","dra","hra",
+  "4a1": { label: "4a1 slova+skupiny", words: [
+    "kro","prů","prý","tru","šla","fro","slo","plá","bro","gla","ple","kra","blo","zle","dra","hra"
+  ]},
+  "4a2": { label: "4a2 slova+skupiny", words: [
     "trn","brk","vle","vrý","vlk","krk","sla","pra","mlč","vrch","hlo","hlu","zlo","bra","hle","kle"
   ]},
-  "4b": { label: "4b slova+skupiny", words: [
-    "sní","hne","stu","smí","pří","tva","kni","vše","vho","tma","sní","kři","spa","kde","svě","kte",
+  "4b1": { label: "4b1 slova+skupiny", words: [
+    "sní","hne","stu","smí","pří","tva","kni","vše","vho","tma","sní","kři","spa","kde","svě","kte"
+  ]},
+  "4b2": { label: "4b2 slova+skupiny", words: [
     "sví","sku","ptá","pří","kmo","hvě","kno","brou","tvo","ska","ční","lne","kvě","hně","sta","spí"
   ]},
-  "5": { label: "5 dlouhá slova", words: [
-    "slyš","šest","zdroj","včas","strach","sběr","sklad","vždy","dráp","vzdal","sklo","směl","dnes","svou","stan","křik",
-    "znak","sníh","hrad","kraj","tvar","klíč","park","slet","schod","hned","strom","hluk","jsem","před","střed","krás",
-    "vlak","kruh","mráz","mlok","drak","srst","dbá","druh","hrst","gram","host","smrk","prst","pták","když","hřib",
+  "5-1": { label: "5-1 dlouhá slova", words: [
+    "slyš","šest","zdroj","včas","strach","sběr","sklad","vždy","dráp","vzdal","sklo","směl","dnes","svou","stan","křik"
+  ]},
+  "5-2": { label: "5-2 dlouhá slova", words: [
+    "znak","sníh","hrad","kraj","tvar","klíč","park","slet","schod","hned","strom","hluk","jsem","před","střed","krás"
+  ]},
+  "5-3": { label: "5-3 dlouhá slova", words: [
+    "vlak","kruh","mráz","mlok","drak","srst","dbá","druh","hrst","gram","host","smrk","prst","pták","když","hřib"
+  ]},
+  "5-4": { label: "5-4 dlouhá slova", words: [
     "vztek","skok","mlýn","šperk","plot","krev","hrom","krém","květ","pěst","zlom","prak","hřích","vosk","vtip","splav"
   ]}
 };
 
-const ORDER = ["1a", "1b", "2a", "2b", "3", "4a", "4b", "5"];
+const ORDER = ["1a1","1a2","1a3","1b1","1b2","1b3","2a1","2a2","2b1","2b2","3","4a1","4a2","4b1","4b2","5-1","5-2","5-3","5-4"];
 
 const $ = (id) => document.getElementById(id);
 const screenChapters = $("screen-chapters");

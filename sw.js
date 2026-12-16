@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "postrehove-slabiky-v1";
+const CACHE = "postrehove-slabiky-v2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -18,7 +18,11 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
-  e.waitUntil(self.skipWaiting());
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("message", (e) => {
