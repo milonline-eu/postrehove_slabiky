@@ -103,12 +103,14 @@ function makeEl(id) {
 
 const elements = {};
 for (const id of ["grid-chapters", "grid-done", "screen-chapters", "screen-practice",
-  "screen-done", "chapter-title", "word", "time", "done-name"]) {
+  "screen-done", "screen-results", "results-list", "results-link", "results-back",
+  "chapter-title", "word", "time", "done-name"]) {
   elements[id] = makeEl(id);
 }
 let elCounter = 0;
 
 const timers = []; // setTimeout queue, drained explicitly by drainTimers()
+const store = {}; // localStorage stub backing store
 const sandbox = {
   document: {
     getElementById: (id) => elements[id] || null,
@@ -118,6 +120,10 @@ const sandbox = {
   navigator: {}, // no "serviceWorker" -> SW registration block is skipped
   location: { protocol: "http:", hostname: "localhost" },
   performance: { now: () => clock },
+  localStorage: {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+  },
   innerWidth: 390, innerHeight: 844, // phone viewport; back-zone coords are relative to these
   setTimeout: (fn) => { timers.push(fn); return timers.length; },
   console,
@@ -141,7 +147,7 @@ function tap(target, x = 200, y = 400) {
 // listener; the stub has no DOM tree, so dispatch on the screen with the target set.
 function tapBubbling(from, on) { on.dispatchEvent({ type: "click", target: from }); }
 function activeScreen() {
-  for (const id of ["screen-chapters", "screen-practice", "screen-done"]) {
+  for (const id of ["screen-chapters", "screen-practice", "screen-done", "screen-results"]) {
     if (elements[id].classList.contains("active")) return id;
   }
   return null;
@@ -200,6 +206,39 @@ function expectedTime(elapsed) {
 }
 eq(elements["time"].textContent, expectedTime((clock - t0) / 1000), "done screen shows elapsed M:SS");
 eq(elements["done-name"].textContent, CHAPTERS[lastKey].label, "done screen shows chapter name");
+
+// History: the finished round is recorded in localStorage (newest first, capped).
+const history = JSON.parse(store["slabiky-history"]);
+eq(history.length, 1, "history has 1 entry after first finished round");
+eq(history[0].label, CHAPTERS[lastKey].label, "history entry stores the chapter label");
+eq(history[0].time, elements["time"].textContent, "history entry stores the M:SS time");
+ok(typeof history[0].t === "number", "history entry stores a numeric timestamp");
+
+// Results screen: the Výsledky link lists the history; Zpět returns to the grid.
+tap(elements["results-link"]);
+eq(activeScreen(), "screen-results", "Výsledky link opens the results screen");
+eq(elements["results-list"].children.length, 1, "results list shows 1 row");
+const row = elements["results-list"].children[0];
+ok(row.children[0].textContent.startsWith(CHAPTERS[lastKey].label),
+  "results row label starts with the chapter label");
+eq(row.children[1].textContent, elements["time"].textContent, "results row shows the M:SS time");
+tap(elements["results-back"]);
+eq(activeScreen(), "screen-chapters", "Zpět returns to the chapter screen");
+
+// Finish another round (1a1) -> history grows to 2, newest first.
+tap(elements["grid-chapters"].children[0]);
+drainTimers();
+let guard2 = 0;
+while (activeScreen() !== "screen-done" && guard2++ < 50) {
+  clock += 300;
+  tap(elements["screen-practice"]);
+}
+eq(activeScreen(), "screen-done", "second round reaches the done screen");
+tap(elements["results-link"]);
+eq(activeScreen(), "screen-results", "results screen reopens after the second round");
+const history2 = JSON.parse(store["slabiky-history"]);
+eq(history2.length, 2, "history has 2 entries after the second finished round");
+eq(history2[0].label, CHAPTERS[ORDER[0]].label, "newest history entry is the 1a1 chapter");
 
 // Tapping the chapter title mid-round abandons the round and returns to the grid.
 tap(elements["grid-done"].children[0]);

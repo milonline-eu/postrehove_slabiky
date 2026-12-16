@@ -90,28 +90,56 @@
     line-height: 1.1;
     overflow-wrap: anywhere;
   }
-  #screen-done .done-name,
-  #screen-done .time {
+  #done-summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.6em;
+    flex-wrap: wrap;
     text-align: center;
-    font-size: 2.2rem;
+    font-size: 1.6rem;
     font-weight: 700;
     padding: 24px 16px 8px;
   }
+  .results-link-row { padding: 0 16px; }
+  #results-link, #results-back {
+    font: inherit; font-weight: 600; font-size: 0.95rem;
+    padding: 6px 14px; border: 2px solid #111; border-radius: 12px; background: #fff;
+  }
+  #results-link:active, #results-back:active { background: #eee; }
+  .results-head { padding: 16px 16px 0; }
+  .results-list {
+    flex: 1; min-height: 0; overflow-y: auto;
+    padding: 12px 16px 24px;
+  }
+  .results-item {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 10px 4px; border-bottom: 1px solid #ccc;
+    font-size: 0.95rem;
+  }
+  .results-item .r-time { font-weight: 700; }
+  .results-empty { padding: 12px 4px; color: #555; }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="screen-chapters" class="screen active">
     <h1>Postřehové slabiky</h1>
+    <div class="results-link-row"><button type="button" id="results-link">Výsledky</button></div>
     <div class="grid" id="grid-chapters"></div>
   </div>
   <div id="screen-practice" class="screen">
     <div id="chapter-title"></div>
     <div id="word-wrap"><div id="word"></div></div>
   </div>
+  <div id="screen-results" class="screen">
+    <div class="results-head">
+      <button type="button" id="results-back">Zpět</button>
+    </div>
+    <div class="results-list" id="results-list"></div>
+  </div>
   <div id="screen-done" class="screen">
-    <div class="done-name" id="done-name"></div>
-    <div class="time" id="time"></div>
+    <div id="done-summary"><span class="done-name" id="done-name"></span><span class="time" id="time"></span></div>
     <div class="grid" id="grid-done"></div>
   </div>
 </div>
@@ -188,6 +216,16 @@ const wordEl = $("word");
 const chapterTitleEl = $("chapter-title");
 const timeEl = $("time");
 const doneNameEl = $("done-name");
+const screenResults = $("screen-results");
+
+const HISTORY_KEY = "slabiky-history";
+
+function loadHistory() {
+  try {
+    const h = JSON.parse(localStorage.getItem(HISTORY_KEY));
+    return Array.isArray(h) ? h : [];
+  } catch { return []; }
+}
 
 let round = null;   // { key, words, i, t0 }
 let advanceListener = null;
@@ -206,6 +244,7 @@ function showScreen(el) {
   screenChapters.classList.toggle("active", el === screenChapters);
   screenPractice.classList.toggle("active", el === screenPractice);
   screenDone.classList.toggle("active", el === screenDone);
+  screenResults.classList.toggle("active", el === screenResults);
 }
 
 function renderWord() {
@@ -219,6 +258,32 @@ function buildGrid(container) {
     b.textContent = CHAPTERS[key].label;
     b.addEventListener("click", () => startRound(key));
     container.appendChild(b);
+  }
+}
+
+function renderResults() {
+  const list = $("results-list");
+  list.textContent = "";
+  const h = loadHistory();
+  if (!h.length) {
+    const p = document.createElement("div");
+    p.className = "results-empty";
+    p.textContent = "Zatím žádné výsledky.";
+    list.appendChild(p);
+    return;
+  }
+  for (const e of h) {
+    const row = document.createElement("div");
+    row.className = "results-item";
+    const when = new Date(e.t).toLocaleString("cs-CZ",
+      { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const label = document.createElement("span");
+    label.textContent = e.label + " — " + when;
+    const time = document.createElement("span");
+    time.className = "r-time";
+    time.textContent = e.time;
+    row.appendChild(label); row.appendChild(time);
+    list.appendChild(row);
   }
 }
 
@@ -260,6 +325,12 @@ function onTap(e) {
     const elapsed = (performance.now() - round.t0) / 1000;
     doneNameEl.textContent = CHAPTERS[round.key].label;
     timeEl.textContent = formatTime(elapsed);
+    const entry = { t: Date.now(), label: CHAPTERS[round.key].label, time: formatTime(elapsed) };
+    try {
+      const h = loadHistory();
+      h.unshift(entry);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(0, 200)));
+    } catch { /* storage full/unavailable: skip the record */ }
     round = null;
     showScreen(screenDone);
   } else {
@@ -275,6 +346,9 @@ function formatTime(t) {
 
 buildGrid($("grid-chapters"));
 buildGrid($("grid-done"));
+
+$("results-link").addEventListener("click", () => { renderResults(); showScreen(screenResults); });
+$("results-back").addEventListener("click", () => showScreen(screenChapters));
 
 // Offline shell cache (only where a service worker can run).
 if ("serviceWorker" in navigator &&
