@@ -37,7 +37,13 @@ everything is static and served by GitHub Pages under the `/postrehove_slabiky/`
 
 ## Verification
 
-- No test suite. Verify locally with `python3 -m http.server 8000` in this directory
+- `node test.js` — dependency-free test suite (Node ≥ 18). Covers:
+  19 chapters × 16 words = 304; words consecutive and in order vs `postrehovaci_slabiky.md`;
+  ORDER/CHAPTERS key set; sw.js CACHE scheme + stale-cache cleanup; and the full app flow
+  (the app's own `<script>` blocks run in a `vm` context over a DOM stub with a controlled
+  clock): round start, first-tap-not-swallowed regression, 250 ms rapid-tap guard,
+  done-screen elapsed time, title-tap back navigation.
+- Manual/local check: `python3 -m http.server 8000` in this directory
   (the service worker only registers on `localhost`/https) and check in a browser
   before pushing. The service worker caches aggressively on localhost too — unregister
   it / clear caches when testing changes to `index.html` or `sw.js`.
