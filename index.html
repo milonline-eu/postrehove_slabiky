@@ -188,7 +188,7 @@ const timeEl = $("time");
 
 let round = null;   // { words, i, t0 }
 let advanceListener = null;
-let lastTap = 0;
+let lastTap = -Infinity; // sentinel: never trips the rapid-tap guard on the first tap
 
 function shuffle(arr) {
   const a = arr.slice();
@@ -221,6 +221,7 @@ function buildGrid(container) {
 
 function startRound(key) {
   round = { words: shuffle(CHAPTERS[key].words), i: 0, t0: performance.now() };
+  lastTap = -Infinity; // each round's first tap must not be debounced
   chapterTitleEl.textContent = CHAPTERS[key].label;
   renderWord();
   showScreen(screenPractice);
