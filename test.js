@@ -81,10 +81,10 @@ ok(sw.includes("caches.keys()") && sw.includes("caches.delete") && sw.includes("
 let clock = 0; // ms; the test advances it explicitly (never real time)
 
 function makeEl(id) {
-  return {
+  const el = {
     id,
     children: [],
-    textContent: "",
+    _text: "",
     listeners: {},
     classList: {
       _set: new Set(),
@@ -99,12 +99,19 @@ function makeEl(id) {
     closest(sel) { return sel === "#chapter-title" && this.id === "chapter-title" ? this : null; },
     appendChild(child) { this.children.push(child); return child; },
   };
+  // Real DOM: assigning textContent replaces all children. renderResults() clears
+  // the list with list.textContent = "" — model that so children stay faithful.
+  Object.defineProperty(el, "textContent", {
+    get() { return this._text; },
+    set(v) { this._text = String(v); this.children.length = 0; },
+  });
+  return el;
 }
 
 const elements = {};
 for (const id of ["grid-chapters", "grid-done", "screen-chapters", "screen-practice",
   "screen-done", "screen-results", "results-list", "results-link", "results-back",
-  "chapter-title", "word", "time", "done-name"]) {
+  "results-link-done", "chapter-title", "word", "time", "done-name"]) {
   elements[id] = makeEl(id);
 }
 let elCounter = 0;
@@ -234,6 +241,12 @@ while (activeScreen() !== "screen-done" && guard2++ < 50) {
   tap(elements["screen-practice"]);
 }
 eq(activeScreen(), "screen-done", "second round reaches the done screen");
+// Done screen: the Výsledky button opens the results screen too.
+tap(elements["results-link-done"]);
+eq(activeScreen(), "screen-results", "done-screen Výsledky button opens the results screen");
+eq(elements["results-list"].children.length, 2, "results list shows 2 rows when opened from done screen");
+tap(elements["results-back"]);
+eq(activeScreen(), "screen-chapters", "Zpět from done-screen results goes to the chapter screen");
 tap(elements["results-link"]);
 eq(activeScreen(), "screen-results", "results screen reopens after the second round");
 const history2 = JSON.parse(store["slabiky-history"]);

@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "postrehove-slabiky-v4";
+const CACHE = "postrehove-slabiky-v5";
 const ASSETS = [
   "./",
   "./index.html",

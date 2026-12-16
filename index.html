@@ -101,6 +101,19 @@
     font-weight: 700;
     padding: 24px 16px 8px;
   }
+  .done-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-right: 16px;
+  }
+  .done-head h1 { padding-top: 8px; }
+  #results-link-done {
+    font: inherit; font-weight: 600; font-size: 0.95rem;
+    padding: 6px 14px; border: 2px solid #111; border-radius: 12px; background: #fff;
+  }
+  #results-link-done:active { background: #eee; }
   .results-link-row { padding: 0 16px; }
   #results-link, #results-back {
     font: inherit; font-weight: 600; font-size: 0.95rem;
@@ -139,6 +152,7 @@
     <div class="results-list" id="results-list"></div>
   </div>
   <div id="screen-done" class="screen">
+    <div class="done-head"><h1>Postřehové slabiky</h1><div class="results-link-row"><button type="button" id="results-link-done">Výsledky</button></div></div>
     <div id="done-summary"><span class="done-name" id="done-name"></span><span class="time" id="time"></span></div>
     <div class="grid" id="grid-done"></div>
   </div>
@@ -348,6 +362,7 @@ buildGrid($("grid-chapters"));
 buildGrid($("grid-done"));
 
 $("results-link").addEventListener("click", () => { renderResults(); showScreen(screenResults); });
+$("results-link-done").addEventListener("click", () => { renderResults(); showScreen(screenResults); });
 $("results-back").addEventListener("click", () => showScreen(screenChapters));
 
 // Offline shell cache (only where a service worker can run).
