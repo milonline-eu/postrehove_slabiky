@@ -103,7 +103,7 @@ function makeEl(id) {
 
 const elements = {};
 for (const id of ["grid-chapters", "grid-done", "screen-chapters", "screen-practice",
-  "screen-done", "chapter-title", "word", "time"]) {
+  "screen-done", "chapter-title", "word", "time", "done-name"]) {
   elements[id] = makeEl(id);
 }
 let elCounter = 0;
@@ -118,6 +118,7 @@ const sandbox = {
   navigator: {}, // no "serviceWorker" -> SW registration block is skipped
   location: { protocol: "http:", hostname: "localhost" },
   performance: { now: () => clock },
+  innerWidth: 390, innerHeight: 844, // phone viewport; back-zone coords are relative to these
   setTimeout: (fn) => { timers.push(fn); return timers.length; },
   console,
 };
@@ -131,7 +132,11 @@ for (const src of scripts) vm.runInContext(src, sandbox, { filename: "app.js" })
 // object — read them through a follow-up evaluation.
 const getState = () => vm.runInContext("({ round, lastTap })", sandbox);
 function drainTimers() { while (timers.length) timers.shift()(); }
-function tap(target) { target.dispatchEvent({ type: "click", target }); }
+// Default coords (200, 400) sit outside the back zone (x < 390/3, y > 844/2),
+// so existing advance tests are unaffected.
+function tap(target, x = 200, y = 400) {
+  target.dispatchEvent({ type: "click", target, clientX: x, clientY: y });
+}
 // Real taps bubble from the touched element to #screen-practice's delegated
 // listener; the stub has no DOM tree, so dispatch on the screen with the target set.
 function tapBubbling(from, on) { on.dispatchEvent({ type: "click", target: from }); }
@@ -190,17 +195,44 @@ ok(seen.every((w) => CHAPTERS[lastKey].words.includes(w)), "every shown word bel
 
 // Elapsed time: independent re-derivation from the controlled clock.
 function expectedTime(elapsed) {
-  const tenths = Math.round(elapsed * 10);
-  const m = Math.floor(tenths / 600);
-  const s10 = tenths % 600;
-  return m + ":" + String(Math.floor(s10 / 10)).padStart(2, "0") + "." + (s10 % 10);
+  const s = Math.round(elapsed);
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 }
-eq(elements["time"].textContent, expectedTime((clock - t0) / 1000), "done screen shows elapsed M:S.T");
+eq(elements["time"].textContent, expectedTime((clock - t0) / 1000), "done screen shows elapsed M:SS");
+eq(elements["done-name"].textContent, CHAPTERS[lastKey].label, "done screen shows chapter name");
 
 // Tapping the chapter title mid-round abandons the round and returns to the grid.
 tap(elements["grid-done"].children[0]);
 drainTimers();
 eq(activeScreen(), "screen-practice", "done-grid tap starts a new round");
+
+// Back zone: a tap on the left third x bottom half goes back one word.
+const words2 = getState().round.words;
+// At i=0 a back tap is a no-op (no wrap-around).
+tap(elements["screen-practice"], 10, 834); // zone: x < 390/3, y > 844/2
+eq(getState().round.i, 0, "back tap at first word is a no-op");
+eq(elements["word"].textContent, words2[0], "no-op back tap leaves word unchanged");
+clock += 300;
+// Normal tap (default coords = advance region) advances to i=1.
+tap(elements["screen-practice"]);
+eq(getState().round.i, 1, "normal tap advances to i=1");
+eq(elements["word"].textContent, words2[1], "i=1 shows second shuffled word");
+clock += 300;
+// Back tap inside the zone goes back one word.
+tap(elements["screen-practice"], 10, 834);
+eq(getState().round.i, 0, "back-zone tap goes back one word");
+eq(elements["word"].textContent, words2[0], "back shows previous word");
+clock += 300;
+// Back tap outside the zone (right of the left third) still advances.
+tap(elements["screen-practice"], 300, 834);
+eq(getState().round.i, 1, "tap outside the back zone still advances");
+eq(elements["word"].textContent, words2[1], "outside-zone tap shows next word");
+clock += 300;
+// Rapid double back-tap moves back only once (the guard applies to back taps too).
+tap(elements["screen-practice"], 10, 834);
+tap(elements["screen-practice"], 10, 834);
+eq(getState().round.i, 0, "rapid double back-tap moves back once");
+
 tapBubbling(elements["chapter-title"], elements["screen-practice"]);
 eq(activeScreen(), "screen-chapters", "chapter-title tap returns to grid");
 eq(getState().round, null, "round abandoned on title tap");
